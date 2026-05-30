@@ -83,6 +83,18 @@ class SmartClassViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
+    fun updateProfile(userName: String, rollNumber: String) {
+        currentUserName = userName
+        if (currentUserRole == "Student") {
+            currentUserRoll = rollNumber
+        }
+        addInAppNotification(
+            title = "Profile Updated",
+            message = "Your profile has been successfully updated.",
+            type = "success"
+        )
+    }
+
     fun login(role: String, userName: String, rollNumber: String = "") {
         currentUserRole = role
         currentUserName = userName
@@ -273,7 +285,7 @@ class SmartClassViewModel(application: Application) : AndroidViewModel(applicati
         }
     }
 
-    fun runClassroomScan(sceneName: String, simulated: Boolean = false) {
+    fun runClassroomScan(sceneName: String, simulated: Boolean = false, imageBytes: ByteArray? = null) {
         selectedSceneName = sceneName
         isScanning = true
         
@@ -282,7 +294,7 @@ class SmartClassViewModel(application: Application) : AndroidViewModel(applicati
             delay(1800)
             
             // Call repository which conducts direct Gemini REST analysis or simulations
-            val result = repository.analyzeClassroomImage(sceneName, if (simulated) null else ByteArray(10))
+            val result = repository.analyzeClassroomImage(sceneName, if (simulated) null else imageBytes)
             scanResult = result
             isScanning = false
             

@@ -19,7 +19,9 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -38,9 +40,19 @@ class MainActivity : ComponentActivity() {
             val mainViewModel: SmartClassViewModel = viewModel()
             
             MyApplicationTheme(darkTheme = mainViewModel.isBlackTheme) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+                val bgColors = if (mainViewModel.isBlackTheme) {
+                    listOf(Color(0xFF0F172A), Color(0xFF1E1B4B), Color(0xFF0F172A))
+                } else {
+                    listOf(Color(0xFFF1F5F9), Color(0xFFE2E8F0), Color(0xFFF1F5F9))
+                }
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(
+                            Brush.linearGradient(
+                                colors = bgColors
+                            )
+                        )
                 ) {
                     AppContentManager(viewModel = mainViewModel)
                 }
@@ -52,13 +64,51 @@ class MainActivity : ComponentActivity() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppContentManager(viewModel: SmartClassViewModel) {
-    if (!viewModel.isLoggedIn) {
+    var showSplash by remember { mutableStateOf(true) }
+
+    LaunchedEffect(Unit) {
+        kotlinx.coroutines.delay(2500)
+        showSplash = false
+    }
+
+    if (showSplash) {
+        SplashScreen(viewModel)
+    } else if (!viewModel.isLoggedIn) {
         // Render Portal Entry Login with selective theme parameters
         val loginAccent = if (viewModel.isBlackTheme) Color(0xFF30A2FF) else Color(0xFF1E88E5)
         LoginScreen(viewModel = viewModel, accentColor = loginAccent)
     } else {
         // Unified Logged-In Scaffold
         MainPortalScaffold(viewModel = viewModel)
+    }
+}
+
+@Composable
+fun SplashScreen(viewModel: SmartClassViewModel) {
+    val scale = remember { androidx.compose.animation.core.Animatable(0.5f) }
+    
+    LaunchedEffect(Unit) {
+        scale.animateTo(
+            targetValue = 1.0f,
+            animationSpec = androidx.compose.animation.core.tween(
+                durationMillis = 1500,
+                easing = androidx.compose.animation.core.LinearOutSlowInEasing
+            )
+        )
+    }
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(if (viewModel.isBlackTheme) Color(0xFF0F172A) else Color(0xFFF1F5F9)),
+        contentAlignment = Alignment.Center
+    ) {
+        coil.compose.AsyncImage(
+            model = R.drawable.olive_logo_1780153923758,
+            contentDescription = "App Logo",
+            contentScale = androidx.compose.ui.layout.ContentScale.Fit,
+            modifier = Modifier.size(200.dp).scale(scale.value)
+        )
     }
 }
 
@@ -75,6 +125,7 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
     // Currently selected Navigation index:
     // 0: Analytics Dashboard, 1: Student Ledger, 2: Announcements, 3: Chatroom, 4: Sandbox HW
     var currentNavIndex by remember { mutableStateOf(0) }
+    var showEditProfileDialog by remember { mutableStateOf(false) }
 
     val navigationItems = listOf(
         NavDestinationData("Dashboard", Icons.Default.Dashboard, "dashboard_tab"),
@@ -88,7 +139,7 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
         // RESPONSIVE SIDE NAVIGATION RAIL (Shown on screens wider than 600dp like Tables or Desktops)
         if (isTabletDesktop) {
             NavigationRail(
-                containerColor = MaterialTheme.colorScheme.surface,
+                containerColor = Color.Transparent,
                 header = {
                     Box(
                         modifier = Modifier
@@ -137,6 +188,7 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
 
         // Main screen area (Scaffold + content scroll)
         Scaffold(
+            containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
                     title = {
@@ -171,6 +223,14 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
                             )
                         }
 
+                        IconButton(onClick = { showEditProfileDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.Edit,
+                                contentDescription = "Edit Profile",
+                                tint = activeAccent
+                            )
+                        }
+
                         // Logout button (only in mobile bar, rail has its own)
                         if (!isTabletDesktop) {
                             IconButton(onClick = { viewModel.logout() }) {
@@ -183,7 +243,7 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
                         }
                     },
                     colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = Color.Transparent
                     )
                 )
             },
@@ -191,7 +251,7 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
                 // RESPONSIVE BOTTOM NAVIGATION BAR (Shown on phones / compact widths below 600dp)
                 if (!isTabletDesktop) {
                     NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface
+                        containerColor = Color.Transparent
                     ) {
                         navigationItems.forEachIndexed { index, item ->
                             NavigationBarItem(
@@ -199,6 +259,9 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
                                 onClick = { currentNavIndex = index },
                                 icon = { Icon(item.icon, contentDescription = item.label) },
                                 label = { Text(item.label, fontSize = 10.sp, fontWeight = FontWeight.Bold) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    indicatorColor = activeAccent.copy(alpha = 0.2f)
+                                ),
                                 modifier = Modifier.testTag(item.tag)
                             )
                         }
@@ -246,6 +309,47 @@ fun MainPortalScaffold(viewModel: SmartClassViewModel) {
                     notifications = viewModel.notificationsList,
                     onDismiss = { id -> viewModel.dismissNotification(id) }
                 )
+
+                if (showEditProfileDialog) {
+                    var editName by remember { mutableStateOf(viewModel.currentUserName) }
+                    var editRoll by remember { mutableStateOf(viewModel.currentUserRoll) }
+
+                    AlertDialog(
+                        onDismissRequest = { showEditProfileDialog = false },
+                        title = { Text("Edit Profile") },
+                        text = {
+                            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                OutlinedTextField(
+                                    value = editName,
+                                    onValueChange = { editName = it },
+                                    label = { Text("Name") },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                                if (viewModel.currentUserRole == "Student") {
+                                    OutlinedTextField(
+                                        value = editRoll,
+                                        onValueChange = { editRoll = it },
+                                        label = { Text("Roll Number") },
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                }
+                            }
+                        },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                viewModel.updateProfile(editName, editRoll)
+                                showEditProfileDialog = false
+                            }) {
+                                Text("Save")
+                            }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showEditProfileDialog = false }) {
+                                Text("Cancel")
+                            }
+                        }
+                    )
+                }
             }
         }
     }
@@ -281,7 +385,7 @@ fun ClassroomSceneTabs(
                         modifier = Modifier
                             .testTag("scene_tab_$scene")
                             .clip(RoundedCornerShape(24.dp))
-                            .background(if (isSelected) accentColor else MaterialTheme.colorScheme.surfaceVariant)
+                            .background(if (isSelected) accentColor else Color.White.copy(alpha = 0.1f))
                             .clickable { onSceneSelected(scene) }
                             .padding(horizontal = 12.dp, vertical = 6.dp),
                         contentAlignment = Alignment.Center

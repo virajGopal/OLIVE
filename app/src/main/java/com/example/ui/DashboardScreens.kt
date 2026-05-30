@@ -3,12 +3,14 @@ package com.example.ui
 import androidx.compose.animation.*
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import kotlinx.coroutines.delay
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -62,7 +64,7 @@ fun LoginScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
+            .background(Color.Transparent)
             .padding(24.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -73,21 +75,15 @@ fun LoginScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             // App Branding Icon Symbol
-            Box(
+            coil.compose.AsyncImage(
+                model = com.example.R.drawable.olive_logo_1780153923758,
+                contentDescription = "App Logo",
+                contentScale = androidx.compose.ui.layout.ContentScale.Fit,
                 modifier = Modifier
-                    .size(64.dp)
+                    .size(96.dp)
                     .clip(RoundedCornerShape(16.dp))
-                    .background(accentColor.copy(alpha = 0.15f))
-                    .border(2.dp, accentColor, RoundedCornerShape(16.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Hub,
-                    contentDescription = "Logo",
-                    tint = accentColor,
-                    modifier = Modifier.size(36.dp)
-                )
-            }
+                    .border(2.dp, accentColor.copy(alpha = 0.5f), RoundedCornerShape(16.dp))
+            )
 
             Spacer(modifier = Modifier.height(16.dp))
 
@@ -118,11 +114,11 @@ fun LoginScreen(
                         .weight(1f)
                         .clickable { selectedRole = "Teacher" },
                     colors = CardDefaults.cardColors(
-                        containerColor = if (selectedRole == "Teacher") accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface
+                        containerColor = if (selectedRole == "Teacher") accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                     ),
                     border = BorderStroke(
                         width = if (selectedRole == "Teacher") 2.dp else 1.dp,
-                        color = if (selectedRole == "Teacher") accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        color = if (selectedRole == "Teacher") accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
                     )
                 ) {
                     Column(
@@ -153,11 +149,11 @@ fun LoginScreen(
                         .weight(1f)
                         .clickable { selectedRole = "Student" },
                     colors = CardDefaults.cardColors(
-                        containerColor = if (selectedRole == "Student") accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.surface
+                        containerColor = if (selectedRole == "Student") accentColor.copy(alpha = 0.15f) else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                     ),
                     border = BorderStroke(
                         width = if (selectedRole == "Student") 2.dp else 1.dp,
-                        color = if (selectedRole == "Student") accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)
+                        color = if (selectedRole == "Student") accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
                     )
                 ) {
                     Column(
@@ -186,9 +182,9 @@ fun LoginScreen(
 
             // DYNAMIC INPUT FIELDS
             Card(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp)),
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
             ) {
                 Column(
                     modifier = Modifier.padding(20.dp),
@@ -378,9 +374,9 @@ fun DashboardOverviewScreen(
         CVScannerDisplay(
             sceneName = viewModel.selectedSceneName,
             isScanning = viewModel.isScanning,
-            onStartScan = { 
+            onStartScan = { bytes -> 
                 // Toggle classroom scan
-                viewModel.runClassroomScan(viewModel.selectedSceneName)
+                viewModel.runClassroomScan(viewModel.selectedSceneName, simulated = false, imageBytes = bytes)
             },
             accentColor = accentColor
         )
@@ -388,8 +384,8 @@ fun DashboardOverviewScreen(
         // Render CV Scanner statistics outputs in high-contrast analytics dashboard
         viewModel.scanResult?.let { result ->
             Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+                modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(12.dp)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Column(modifier = Modifier.padding(14.dp)) {
@@ -503,7 +499,7 @@ fun DashboardOverviewScreen(
                             containerColor = when(schedule.type) {
                                 "Assignment Deadline" -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.2f)
                                 "Exam" -> MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.2f)
-                                else -> MaterialTheme.colorScheme.surface
+                                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)
                             }
                         ),
                         border = BorderStroke(
@@ -511,7 +507,7 @@ fun DashboardOverviewScreen(
                             color = when(schedule.type) {
                                 "Assignment Deadline" -> Color.Red.copy(alpha = 0.5f)
                                 "Exam" -> MaterialTheme.colorScheme.tertiary.copy(alpha = 0.5f)
-                                else -> MaterialTheme.colorScheme.outline.copy(alpha = 0.1f)
+                                else -> MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)
                             }
                         )
                     ) {
@@ -676,12 +672,15 @@ fun StudentProfileScreen(
                         modifier = Modifier
                             .testTag("student_card_${student.rollNumber}")
                             .fillMaxWidth()
+                            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                             .clickable {
                                 if (viewModel.currentUserRole == "Teacher") {
                                     selectedStudentForEdit = student
                                     showEditStudentModal = true
                                 }
-                            }
+                            },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Row(
                             modifier = Modifier
@@ -1233,11 +1232,14 @@ fun HomeworkSandboxScreen(
                         modifier = Modifier
                             .testTag("submission_card_${sub.id}")
                             .fillMaxWidth()
+                            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(12.dp))
                             .clickable {
                                 if (viewModel.currentUserRole == "Teacher" && !isGraded) {
                                     selectedSubForGrading = sub
                                 }
-                            }
+                            },
+                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)),
+                        shape = RoundedCornerShape(12.dp)
                     ) {
                         Column(modifier = Modifier.padding(14.dp)) {
                             Row(
@@ -1361,7 +1363,11 @@ fun AddScheduleDialog(
     var room by remember { mutableStateOf("Room 302") }
 
     Dialog(onDismissRequest = onDismissRequest) {
-        Card(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp).border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), 
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+        ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "Schedule New Event ($selectedDate)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                 
@@ -1424,7 +1430,11 @@ fun EditStudentDialog(
     var engScore by remember { mutableStateOf(student?.engagementScore?.toString() ?: "75") }
 
     Dialog(onDismissRequest = onDismissRequest) {
-        Card(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp).border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), 
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+        ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
                     text = if (student == null) "Feed Student Record" else "Edit Student Profile",
@@ -1522,7 +1532,11 @@ fun AddNoticeDialog(
     val sizeString = "1.5 MB"
 
     Dialog(onDismissRequest = onDismissRequest) {
-        Card(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp).border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), 
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+        ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "Broadcast Notice Board Bulletin", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
@@ -1585,7 +1599,11 @@ fun UploadHomeworkDialog(
     var selectedFile by remember { mutableStateOf("sophia_cnn_midterm.pdf") }
 
     Dialog(onDismissRequest = onDismissRequest) {
-        Card(modifier = Modifier.fillMaxWidth().padding(16.dp), shape = RoundedCornerShape(16.dp)) {
+        Card(
+            modifier = Modifier.fillMaxWidth().padding(16.dp).border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp)), 
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f))
+        ) {
             Column(modifier = Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(text = "Homework Submission Sandbox", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
 
@@ -1596,7 +1614,7 @@ fun UploadHomeworkDialog(
                     modifier = Modifier.testTag("hw_title_input").fillMaxWidth()
                 )
 
-                Card(modifier = Modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))) {
+                Card(modifier = Modifier.fillMaxWidth().border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(12.dp)), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f)), shape = RoundedCornerShape(12.dp)) {
                     Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(imageVector = Icons.Default.Attachment, contentDescription = "attachment", tint = accentColor)
                         Spacer(modifier = Modifier.width(6.dp))

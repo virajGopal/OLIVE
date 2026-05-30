@@ -23,6 +23,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.google.accompanist.permissions.isGranted
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -68,7 +69,8 @@ fun InteractiveCalendar(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .border(1.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f), RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
             .padding(16.dp)
     ) {
         Row(
@@ -128,10 +130,10 @@ fun InteractiveCalendar(
                         .width(48.dp)
                         .height(72.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) accentColor else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+                        .background(if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.1f))
                         .border(
                             width = 1.dp,
-                            color = if (isSelected) accentColor else MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                            color = if (isSelected) accentColor else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
                             shape = RoundedCornerShape(12.dp)
                         )
                         .clickable { onDateSelected(dateStr) }
@@ -176,13 +178,20 @@ fun InteractiveCalendar(
 
 
 // --- 2. PREMIUM MOCK CLASSROOM CV SCANNER PANEL (THE HEAVY ARTWORK WORK) ---
+@OptIn(com.google.accompanist.permissions.ExperimentalPermissionsApi::class)
 @Composable
 fun CVScannerDisplay(
     sceneName: String,
     isScanning: Boolean,
-    onStartScan: () -> Unit,
+    onStartScan: (ByteArray?) -> Unit,
     accentColor: Color
 ) {
+    val cameraPermissionState = com.google.accompanist.permissions.rememberPermissionState(android.Manifest.permission.CAMERA)
+    val hasPermission = cameraPermissionState.status.isGranted
+
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val imageCapture = remember { androidx.camera.core.ImageCapture.Builder().build() }
+
     val infiniteTransition = rememberInfiniteTransition(label = "cv_scanner")
     
     // Pulsing laser sweep line
@@ -196,25 +205,14 @@ fun CVScannerDisplay(
         label = "sweep_line"
     )
 
-    // Animated ripple rings around bounding boxes
-    val boxPulseScale by infiniteTransition.animateFloat(
-        initialValue = 0.8f,
-        targetValue = 1.2f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(1400, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "pulse_scale"
-    )
-
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surface)
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f))
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.15f),
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f),
                 shape = RoundedCornerShape(16.dp)
             )
             .padding(16.dp)
@@ -262,183 +260,82 @@ fun CVScannerDisplay(
 
         Spacer(modifier = Modifier.height(12.dp))
 
-        // Visual Artboard Drawing of the classroom desks and students
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
+                .height(260.dp)
                 .clip(RoundedCornerShape(12.dp))
-                .background(Color(0xFF07090C)) // Pure technical black layout
+                .background(Color.Black)
                 .border(2.dp, if (isScanning) accentColor else Color.DarkGray, RoundedCornerShape(12.dp)),
             contentAlignment = Alignment.Center
         ) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-
-                // 1. Draw structured room grids / desks rows (Perspective geometry)
-                val deskGridColor = Color.DarkGray.copy(alpha = 0.4f)
-                val pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 10f), 0f)
-                
-                // Perspective background lines converging to center high-back
-                val originX = w / 2f
-                val originY = -50f
-                for (i in -4..4) {
-                    drawLine(
-                        color = deskGridColor,
-                        start = Offset(originX, originY),
-                        end = Offset(w / 2f + i * (w / 6f), h),
-                        strokeWidth = 1.5f,
-                        pathEffect = pathEffect
-                    )
-                }
-
-                // Horizontal desk outlines
-                val deskY = floatArrayOf(h * 0.4f, h * 0.65f, h * 0.88f)
-                for (y in deskY) {
-                    drawLine(
-                        color = Color.Gray.copy(alpha = 0.6f),
-                        start = Offset(0f, y),
-                        end = Offset(w, y),
-                        strokeWidth = 2f
-                    )
-                }
-
-                // 2. Render student meshes/symbols sitting in desks
-                val studentCoordinates = listOf(
-                    // Row 1 (backrow - smaller)
-                    Offset(w * 0.25f, h * 0.3f) to true, // focus status (true/false)
-                    Offset(w * 0.5f, h * 0.3f) to true,
-                    Offset(w * 0.75f, h * 0.3f) to false, // distracted
-                    
-                    // Row 2 (midrow - medium)
-                    Offset(w * 0.15f, h * 0.52f) to true,
-                    Offset(w * 0.4f, h * 0.52f) to true,
-                    Offset(w * 0.62f, h * 0.52f) to true,
-                    Offset(w * 0.85f, h * 0.52f) to false,
-
-                    // Row 3 (frontrow - larger)
-                    Offset(w * 0.28f, h * 0.76f) to true,
-                    Offset(w * 0.55f, h * 0.76f) to true,
-                    Offset(w * 0.78f, h * 0.76f) to true
-                )
-
-                studentCoordinates.forEach { (pos, isFocused) ->
-                    val headRadius = if (pos.y < h * 0.4f) 6.dp.toPx() else if (pos.y < h * 0.7f) 10.dp.toPx() else 14.dp.toPx()
-                    
-                    // Body wedge
-                    val outlineColor = if (isFocused) accentColor else Color.Red
-                    
-                    // Draw torso base
-                    drawArc(
-                        color = outlineColor.copy(alpha = 0.2f),
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = true,
-                        topLeft = Offset(pos.x - headRadius * 1.5f, pos.y),
-                        size = Size(headRadius * 3f, headRadius * 2.5f)
-                    )
-                    
-                    // Draw torso stroke matching focus
-                    drawArc(
-                        color = outlineColor,
-                        startAngle = 180f,
-                        sweepAngle = 180f,
-                        useCenter = false,
-                        topLeft = Offset(pos.x - headRadius * 1.5f, pos.y),
-                        size = Size(headRadius * 3f, headRadius * 2.5f),
-                        style = Stroke(width = 2f)
-                    )
-
-                    // Draw head circle
-                    drawCircle(
-                        color = if (isFocused) Color(0xFF1E1F22) else Color(0x35FF0000),
-                        radius = headRadius,
-                        center = Offset(pos.x, pos.y - headRadius * 0.7f)
-                    )
-                    drawCircle(
-                        color = outlineColor,
-                        radius = headRadius,
-                        center = Offset(pos.x, pos.y - headRadius * 0.7f),
-                        style = Stroke(width = 2f)
-                    )
-
-                    // Individual detection target box overlays (face recognition tracker)
-                    val boxSize = headRadius * 3.4f
-                    val boxOffset = Offset(pos.x - boxSize / 2f, pos.y - headRadius * 1.9f)
-                    
-                    if (isScanning) {
-                        drawRect(
-                            color = outlineColor.copy(alpha = 0.15f * boxPulseScale),
-                            topLeft = boxOffset,
-                            size = Size(boxSize, boxSize)
-                        )
+            if (hasPermission) {
+                CameraLiveFeed(imageCapture = imageCapture)
+            } else {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Icon(imageVector = Icons.Default.Videocam, contentDescription = null, tint = Color.Gray, modifier = Modifier.size(48.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text("CCTV Requires Camera Permission", color = Color.Gray, style = MaterialTheme.typography.bodyMedium)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Button(onClick = { cameraPermissionState.launchPermissionRequest() }) {
+                        Text("Grant Permission")
                     }
-
-                    // Green/Red bracket corners on bounding boxes
-                    val bLen = headRadius * 0.8f
-                    // Top-Left corner bracket
-                    drawLine(outlineColor, boxOffset, Offset(boxOffset.x + bLen, boxOffset.y), 2f)
-                    drawLine(outlineColor, boxOffset, Offset(boxOffset.x, boxOffset.y + bLen), 2f)
-                    // Top-Right
-                    drawLine(outlineColor, Offset(boxOffset.x + boxSize, boxOffset.y), Offset(boxOffset.x + boxSize - bLen, boxOffset.y), 2f)
-                    drawLine(outlineColor, Offset(boxOffset.x + boxSize, boxOffset.y), Offset(boxOffset.x + boxSize, boxOffset.y + bLen), 2f)
-                    // Bottom-Left
-                    drawLine(outlineColor, Offset(boxOffset.x, boxOffset.y + boxSize), Offset(boxOffset.x + bLen, boxOffset.y + boxSize), 2f)
-                    drawLine(outlineColor, Offset(boxOffset.x, boxOffset.y + boxSize), Offset(boxOffset.x, boxOffset.y + boxSize - bLen), 2f)
-                    // Bottom-Right
-                    drawLine(outlineColor, Offset(boxOffset.x + boxSize, boxOffset.y + boxSize), Offset(boxOffset.x + boxSize - bLen, boxOffset.y + boxSize), 2f)
-                    drawLine(outlineColor, Offset(boxOffset.x + boxSize, boxOffset.y + boxSize), Offset(boxOffset.x + boxSize, boxOffset.y + boxSize - bLen), 2f)
-                }
-
-                // 3. Draw scanning horizontal sweep line
-                if (isScanning) {
-                    val sweepY = h * scannerSweepY
-                    
-                    // Draw translucent neon glow gradient behind sweep line
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.3f), Color.Transparent),
-                            startY = sweepY,
-                            endY = (sweepY - 30.dp.toPx()).coerceAtLeast(0f)
-                        ),
-                        topLeft = Offset(0f, (sweepY - 30.dp.toPx()).coerceAtLeast(0f)),
-                        size = Size(w, (30.dp.toPx() + (sweepY - (sweepY - 30.dp.toPx()).coerceAtLeast(0f))).coerceAtMost(h))
-                    )
-
-                    // Bright sharp line
-                    drawLine(
-                        color = accentColor,
-                        start = Offset(0f, sweepY),
-                        end = Offset(w, sweepY),
-                        strokeWidth = 3f,
-                        cap = StrokeCap.Round
-                    )
                 }
             }
 
-            // Centralized "Scanning..." state label overlay
             if (isScanning) {
+                // Centralized "Scanning..." state label overlay
                 Box(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .background(Color.Black.copy(alpha = 0.82f))
-                        .border(1.dp, accentColor, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 14.dp, vertical = 8.dp)
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.6f))
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(
-                            modifier = Modifier.size(16.dp),
+                    // sweep line
+                    Canvas(modifier = Modifier.fillMaxSize()) {
+                        val h = size.height
+                        val w = size.width
+                        val sweepY = h * scannerSweepY
+                        
+                        drawRect(
+                            brush = Brush.verticalGradient(
+                                colors = listOf(accentColor.copy(alpha = 0.3f), Color.Transparent),
+                                startY = sweepY,
+                                endY = (sweepY - 30.dp.toPx()).coerceAtLeast(0f)
+                            ),
+                            topLeft = Offset(0f, (sweepY - 30.dp.toPx()).coerceAtLeast(0f)),
+                            size = Size(w, (30.dp.toPx() + (sweepY - (sweepY - 30.dp.toPx()).coerceAtLeast(0f))).coerceAtMost(h))
+                        )
+                        drawLine(
                             color = accentColor,
-                            strokeWidth = 2.dp
+                            start = Offset(0f, sweepY),
+                            end = Offset(w, sweepY),
+                            strokeWidth = 3f,
+                            cap = StrokeCap.Round
                         )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Analyzing Room Mesh with Gemini AI...",
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = accentColor
-                        )
+                    }
+
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.Center)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = 0.82f))
+                            .border(1.dp, accentColor, RoundedCornerShape(8.dp))
+                            .padding(horizontal = 14.dp, vertical = 8.dp)
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(
+                                modifier = Modifier.size(16.dp),
+                                color = accentColor,
+                                strokeWidth = 2.dp
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                text = "Analyzing Classroom Feed with Gemini Vision...",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = accentColor
+                            )
+                        }
                     }
                 }
             }
@@ -448,7 +345,17 @@ fun CVScannerDisplay(
 
         // Large high-contrast touch action button
         Button(
-            onClick = onStartScan,
+            onClick = {
+                if (hasPermission) {
+                    captureFrameToBytes(imageCapture, context, onImageCaptured = { bytes ->
+                        onStartScan(bytes)
+                    }, onError = {
+                        onStartScan(null) // fallback to generic
+                    })
+                } else {
+                    onStartScan(null)
+                }
+            },
             enabled = !isScanning,
             modifier = Modifier
                 .testTag("run_scanner_button")
@@ -535,7 +442,7 @@ fun NotificationToastTray(
                                     modifier = Modifier
                                         .size(36.dp)
                                         .clip(CircleShape)
-                                        .background(Color.White.copy(alpha = 0.15f)),
+                                        .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.15f)),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
