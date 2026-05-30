@@ -1,0 +1,6 @@
+{
+  "name": "SmartClass Analyzer",
+  "description": "Computer vision classroom engagement & attendance tracker, teacher-student chats, notice board, and file sandbox.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
